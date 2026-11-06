@@ -7,8 +7,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Open Sans', 'Inter', 'Geist', 'sans-serif'],
-        display: ['Source Sans 3', 'Open Sans', 'Inter', 'Geist', 'sans-serif'],
+        sans: ['Albert Sans', 'Geist', 'sans-serif'],
+        display: ['Albert Sans', 'Geist', 'sans-serif'],
       },
       colors: {
         primary: {

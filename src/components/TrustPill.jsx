@@ -1,9 +1,7 @@
-import { ShieldCheck } from 'lucide-react';
-
-// Mirrors .trust-pill: dark navy background, lime text
-const TrustPill = ({ score, className = '' }) => (
-  <span className={`inline-flex items-center gap-1.5 rounded-full bg-[#1e3d4e] px-2.5 py-1 font-['Montserrat'] text-[11px] font-bold text-[#c1ff72] ${className}`}>
-    <ShieldCheck size={12} /> {score}
+// Trust score dial (.dial). `score` is 0–100.
+const TrustPill = ({ score = 0, size, className = '' }) => (
+  <span className={`dial ${className}`.trim()} style={{ '--v': score, ...(size ? { '--size': `${size}px` } : {}) }} title={`Trust score ${score}`}>
+    <span>{score}</span>
   </span>
 );
 

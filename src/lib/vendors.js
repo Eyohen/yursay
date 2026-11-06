@@ -65,6 +65,8 @@ const hashString = (str = '') => {
 
 const initialsFor = (name = '') => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || 'YS';
 
+export const toneFor = (id = '') => `t${hashString(id) % 4}`;
+
 export const gradientFor = (id = '') => GRADIENTS[hashString(id) % GRADIENTS.length];
 
 const timeAgo = (dateStr) => {
@@ -94,6 +96,7 @@ export const adaptVendor = (v) => ({
   trustScore: v.trustScore || 0,
   tags: [],
   gradient: gradientFor(v.id),
+  tone: toneFor(v.id),
   verified: v.verificationStatus === 'verified',
   verificationStatus: v.verificationStatus,
   handle: v.handle || '',
@@ -114,6 +117,7 @@ export const adaptReview = (r) => {
     body: r.content,
     tags: r.tags || [],
     avatarClass: AVATAR_CLASSES[hashString(r.id) % AVATAR_CLASSES.length],
+    tone: toneFor(r.id),
     initials: initialsFor(displayName),
     verified: r.reviewer?.verified || false,
     date: timeAgo(r.createdAt),

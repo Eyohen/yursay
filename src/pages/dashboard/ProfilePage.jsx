@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import Icon from '../../components/Icon';
+import Button from '../../components/Button';
 
 const ProfilePage = () => {
   const { user, profile, refreshProfile, updateProfile } = useAuth();
@@ -51,60 +53,51 @@ const ProfilePage = () => {
     ? formData.contactName || 'Primary contact'
     : formData.headline || 'Tell people what you do';
 
-  return (
-    <div className="max-w-5xl">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">
-          {isBusiness ? 'My Business Profile' : 'My Personal Profile'}
-        </h1>
-        <p className="text-gray-500 mt-1">
-          Manage how your {isBusiness ? 'business' : 'personal'} profile appears on Connectin.
-        </p>
-      </div>
+  const initials = (displayName || 'CN')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden mb-6">
-        <div className="h-32 bg-gradient-to-r from-accent to-accent-dark" />
-        <div className="px-6 pb-6">
-          <div className="flex items-end gap-4 -mt-10">
-            <div className="w-20 h-20 rounded-xl bg-white border-4 border-white shadow-sm flex items-center justify-center text-accent text-2xl font-bold">
-              {(displayName || 'CN')
-                .split(' ')
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0]?.toUpperCase())
-                .join('')}
-            </div>
-            <div className="pb-1">
-              <h2 className="text-xl font-bold text-gray-900">{displayName}</h2>
-              <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
-              <p className="text-xs text-gray-400 mt-2">{user?.email}</p>
-            </div>
-          </div>
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      <div className="pn-hd">
+        <div>
+          <h2 className="d3">{isBusiness ? 'My Business Profile' : 'My Personal Profile'}</h2>
+          <p className="small">Manage how your {isBusiness ? 'business' : 'personal'} profile appears on Connectin.</p>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
-            <h3 className="text-base font-semibold text-gray-900 mb-5">Core Details</h3>
+      <div className="card dark" style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+        <div className="mono" style={{ background: 'var(--lime)', color: '#000' }}>{initials}</div>
+        <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+          <h3 className="card-t">{displayName}</h3>
+          <p className="small">{subtitle}</p>
+          <p className="tiny">{user?.email}</p>
+        </div>
+      </div>
 
-            {isBusiness ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Business name</label>
-                  <input name="businessName" value={formData.businessName || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+      <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 20, alignItems: 'start' }}>
+        <div className="card" style={{ gridColumn: 'span 1' }}>
+          <h3 className="card-t" style={{ marginBottom: 18 }}><Icon n="pen-line" /> Core Details</h3>
+          {isBusiness ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', columnGap: 16 }}>
+                <div className="fg">
+                  <label className="fg-label">Business name</label>
+                  <input name="businessName" value={formData.businessName || ''} onChange={handleChange} className="inp" />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Contact name</label>
-                  <input name="contactName" value={formData.contactName || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg">
+                  <label className="fg-label">Contact name</label>
+                  <input name="contactName" value={formData.contactName || ''} onChange={handleChange} className="inp" />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Industry</label>
-                  <input name="industry" value={formData.industry || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg">
+                  <label className="fg-label">Industry</label>
+                  <input name="industry" value={formData.industry || ''} onChange={handleChange} className="inp" />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Business type</label>
-                  <select name="businessType" value={formData.businessType || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent">
+                <div className="fg">
+                  <label className="fg-label">Business type</label>
+                  <select name="businessType" value={formData.businessType || ''} onChange={handleChange} className="sel" style={{ width: '100%' }}>
                     <option value="">Select business type</option>
                     <option value="startup">Startup</option>
                     <option value="sme">SME</option>
@@ -114,88 +107,78 @@ const ProfilePage = () => {
                     <option value="other">Other</option>
                   </select>
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                  <textarea name="description" value={formData.description || ''} onChange={handleChange} rows={5} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg" style={{ gridColumn: '1 / -1' }}>
+                  <label className="fg-label">Description</label>
+                  <textarea name="description" value={formData.description || ''} onChange={handleChange} rows={5} className="txta" />
                 </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">First name</label>
-                  <input name="firstName" value={formData.firstName || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', columnGap: 16 }}>
+                <div className="fg">
+                  <label className="fg-label">First name</label>
+                  <input name="firstName" value={formData.firstName || ''} onChange={handleChange} className="inp" />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Last name</label>
-                  <input name="lastName" value={formData.lastName || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg">
+                  <label className="fg-label">Last name</label>
+                  <input name="lastName" value={formData.lastName || ''} onChange={handleChange} className="inp" />
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Display name</label>
-                  <input name="displayName" value={formData.displayName || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg" style={{ gridColumn: '1 / -1' }}>
+                  <label className="fg-label">Display name</label>
+                  <input name="displayName" value={formData.displayName || ''} onChange={handleChange} className="inp" />
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Headline</label>
-                  <input name="headline" value={formData.headline || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg" style={{ gridColumn: '1 / -1' }}>
+                  <label className="fg-label">Headline</label>
+                  <input name="headline" value={formData.headline || ''} onChange={handleChange} className="inp" />
                 </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
-                  <textarea name="bio" value={formData.bio || ''} onChange={handleChange} rows={5} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg" style={{ gridColumn: '1 / -1' }}>
+                  <label className="fg-label">Bio</label>
+                  <textarea name="bio" value={formData.bio || ''} onChange={handleChange} rows={5} className="txta" />
                 </div>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        <div className="space-y-6">
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
-            <h3 className="text-base font-semibold text-gray-900 mb-5">Contact</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                <input name="phone" value={formData.phone || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Website</label>
-                <input name="website" value={formData.website || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
-                <input name="country" value={formData.country || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
-                <input name="state" value={formData.state || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-                <input name="city" value={formData.city || ''} onChange={handleChange} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Address</label>
-                <textarea name="address" value={formData.address || ''} onChange={handleChange} rows={3} className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
-              </div>
+        <div style={{ display: 'grid', gap: 20 }}>
+          <div className="card">
+            <h3 className="card-t" style={{ marginBottom: 18 }}><Icon n="map-pin" /> Contact</h3>
+            <div>
+              <div className="fg">
+                  <label className="fg-label">Phone</label>
+                  <input name="phone" value={formData.phone || ''} onChange={handleChange} className="inp" />
+                </div>
+              <div className="fg">
+                  <label className="fg-label">Website</label>
+                  <input name="website" value={formData.website || ''} onChange={handleChange} className="inp" />
+                </div>
+              <div className="fg">
+                  <label className="fg-label">Country</label>
+                  <input name="country" value={formData.country || ''} onChange={handleChange} className="inp" />
+                </div>
+              <div className="fg">
+                  <label className="fg-label">State</label>
+                  <input name="state" value={formData.state || ''} onChange={handleChange} className="inp" />
+                </div>
+              <div className="fg">
+                  <label className="fg-label">City</label>
+                  <input name="city" value={formData.city || ''} onChange={handleChange} className="inp" />
+                </div>
+                <div className="fg">
+                  <label className="fg-label">Address</label>
+                  <textarea name="address" value={formData.address || ''} onChange={handleChange} rows={3} className="txta" />
+                </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
+          <div className="card fill">
             {error ? (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 mb-4">
-                {error}
-              </div>
+              <div className="chip chip-err" role="alert" style={{ marginBottom: 14, whiteSpace: 'normal' }}>{error}</div>
             ) : null}
             {status ? (
-              <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 mb-4">
-                {status}
-              </div>
+              <div className="chip chip-ok" role="status" style={{ marginBottom: 14, whiteSpace: 'normal' }}>{status}</div>
             ) : null}
-
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="w-full px-4 py-3 bg-accent text-white text-sm font-semibold rounded-lg hover:bg-accent-dark disabled:opacity-70 disabled:cursor-not-allowed transition-colors"
-            >
+            <Button type="submit" variant="primary" full disabled={isSaving}>
               {isSaving ? 'Saving...' : 'Save Profile'}
-            </button>
+            </Button>
           </div>
         </div>
       </form>

@@ -1,39 +1,40 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, Star, Camera, ClipboardList, Package, BadgeCheck, Check, Loader2 } from 'lucide-react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Stars from '../components/Stars';
 import Button from '../components/Button';
+import Icon from '../components/Icon';
+import Chip from '../components/Chip';
 import { useAuth } from '../context/AuthContext';
 import { searchVendors, getVendor, createVendor, createReview, uploadImage, adaptVendor } from '../lib/vendors';
 
 const STEP_LABELS = ['Find business', 'Rate', 'Tag', 'Write', 'Photos', 'Submit'];
-const STAR_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'];
+const STAR_LABELS = ['', 'Poor', 'Below Average', 'Average', 'Great!', 'Excellent!'];
 const EXPERIENCE_TAGS = ['Delivery', 'Quality', 'Authenticity', 'Communication', 'Speed', 'Value for Money', 'As Advertised', 'Would Buy Again', 'Packaging', 'Customer Service'];
 
-const StepDots = ({ step }) => (
-  <div className="mb-10 flex items-center justify-center gap-2">
+const StepsBar = ({ step }) => (
+  <div className="steps" role="list" aria-label="Review progress steps">
     {STEP_LABELS.map((label, i) => {
       const n = i + 1;
-      const done = n < step;
-      const on = n === step;
+      const cls = n < step ? 'done' : n === step ? 'on' : '';
       return (
-        <div key={label} className="flex items-center gap-2">
-          <div
-            className={`grid h-[34px] w-[34px] flex-shrink-0 place-items-center rounded-full border-2 font-['Montserrat'] text-[12px] font-bold transition-colors ${
-              done ? 'border-[#16a34a] bg-[#16a34a] text-white'
-                : on ? 'border-[#305d73] bg-[#305d73] text-white shadow-[0_0_0_5px_rgba(48,93,115,0.12)]'
-                : 'border-[#c4d7e3] bg-white text-[#8fa3b4]'
-            }`}
-            aria-label={`Step ${n}: ${label}`}
-          >
-            {n}
+        <span key={label} style={{ display: 'contents' }}>
+          <div className={`step-dot ${cls}`.trim()} role="listitem" aria-label={`Step ${n}: ${label}`} aria-current={n === step ? 'step' : 'false'}>
+            {n < step ? <Icon n="check" /> : n}
           </div>
-          {i < STEP_LABELS.length - 1 && <div className={`h-0.5 max-w-[72px] flex-1 ${n < step ? 'bg-[#16a34a]' : 'bg-[#c4d7e3]'}`} style={{ width: 28 }} />}
-        </div>
+          {n < STEP_LABELS.length && <div className={`step-ln${n < step ? ' done' : ''}`} />}
+        </span>
       );
     })}
+  </div>
+);
+
+const Shell = ({ children }) => (
+  <div>
+    <Navbar />
+    <main>{children}</main>
+    <Footer />
   </div>
 );
 
@@ -158,292 +159,275 @@ const WriteReviewPage = () => {
   const resetForm = () => {
     setStep(1); setVendorId(null); setSelectedVendor(null); setBizQuery(''); setRating(0); setTags([]);
     setText(''); setAnonymous(false); setOrderedPhotoUrl(null); setGotPhotoUrl(null);
-    setAdditionalPhotos([]); setSubmitted(false); setError('');
+    setAdditionalPhotos([]); setSubmitted(false); setError(''); setTermsOk(false);
   };
+
+  const [termsOk, setTermsOk] = useState(false);
 
   if (!authLoading && !isAuthenticated) {
     return (
-      <div className="min-h-screen bg-white text-[#111827]">
-        <Navbar />
-        <main className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 pt-[66px] text-center">
-          <h1 className="text-2xl font-bold text-[#1e3d4e]">Log in to write a review</h1>
-          <p className="max-w-sm text-sm text-[#4b6175]">We verify reviewers to keep YurSay reviews trustworthy — log in or create a free account to continue.</p>
-          <div className="flex gap-3">
-            <Button variant="primary" size="lg" onClick={() => navigate('/login', { state: { from: location } })}>Log In</Button>
-            <Button variant="outline" size="lg" onClick={() => navigate('/signup')}>Sign Up</Button>
+      <Shell>
+        <div className="wrap pg-top">
+          <div className="stage dark">
+            <div className="stage-t">
+              <h1 className="d1">Log in to write a review</h1>
+              <p className="lede">We verify reviewers to keep YurSay reviews trustworthy. Log in or create a free account to continue.</p>
+              <div className="btn-row" style={{ justifyContent: 'center' }}>
+                <Button variant="primary" size="lg" onClick={() => navigate('/login', { state: { from: location } })}>Log In</Button>
+                <Button variant="outline" size="lg" onClick={() => navigate('/signup')}>Sign Up</Button>
+              </div>
+            </div>
           </div>
-        </main>
-        <Footer />
-      </div>
+        </div>
+      </Shell>
     );
   }
 
+  const displayName = user?.name || 'you';
+  const initials = anonymous ? 'AN' : (displayName[0] || 'Y').toUpperCase();
+  const onNext = () => {
+    if (step === 6) {
+      if (!termsOk) { setError('Please agree to the community guidelines first.'); return; }
+      handleSubmit();
+      return;
+    }
+    if (!canGoNext()) return;
+    setError('');
+    setStep((s) => s + 1);
+  };
+  const keyAct = (fn) => (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } };
+  const activeStars = hoverRating || rating;
+
   return (
-    <div className="min-h-screen bg-white text-[#111827]">
-      <Navbar />
-      <main>
-        <section className="bg-[#1e3d4e] px-4 pb-10 pt-[110px] text-white sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl">
-            <h1 className="mb-1.5 font-['Montserrat'] text-2xl font-extrabold tracking-tight">Write a Review</h1>
-            <p className="text-sm text-white/55">Share your real experience — help others shop safely across Africa</p>
+    <Shell>
+      <div className="wrap pg-top">
+        <div className="stage dark">
+          <div className="stage-t">
+            <h1 className="d1">Write a Review</h1>
+            <p className="lede">Share your real experience. Help others shop safely across Africa</p>
           </div>
-        </section>
+          {!submitted && <StepsBar step={step} />}
+        </div>
+      </div>
 
-        <section className="px-4 py-14 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl">
-            {error && <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <div className="sheet-w">
+        <div className="sheet">
+          {error && <div className="chip chip-err" role="alert" style={{ marginBottom: 16 }}>{error}</div>}
 
-            {!submitted ? (
-              <>
-                <StepDots step={step} />
-
-                {step === 1 && (
-                  <div>
-                    <h2 className="mb-1.5 text-lg font-bold text-[#1e3d4e]">Find the Business</h2>
-                    <p className="mb-5 text-sm text-[#8fa3b4]">Search by name, category, or @Instagram handle</p>
-                    <div className="mb-4 flex h-12 items-center gap-3 rounded-xl border border-[#dde8ef] px-4">
-                      <Search size={17} className="text-[#8fa3b4]" />
-                      <input
-                        value={bizQuery}
-                        onChange={(e) => setBizQuery(e.target.value)}
-                        placeholder="e.g. Trendy Kicks NG or @trendykicksng"
-                        className="flex-1 text-sm focus:outline-none"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-2">
-                      {foundVendors.map((v) => (
-                        <button
-                          key={v.id}
-                          onClick={() => setVendorId(v.id)}
-                          className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                            vendorId === v.id ? 'border-[#305d73] bg-[#f0f7fa]' : 'border-[#e5e7eb] hover:border-[#c4d7e3]'
-                          }`}
-                        >
-                          <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-lg font-['Montserrat'] text-xs font-black text-white" style={{ background: v.gradient }}>
-                            {v.initials}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-bold text-[#1e3d4e]">{v.name}</p>
-                            <p className="truncate text-xs text-[#8fa3b4]">{v.category}{v.location ? ` · ${v.location}` : ''}</p>
-                          </div>
-                          {vendorId === v.id && <Check size={16} className="flex-shrink-0 text-[#305d73]" />}
-                        </button>
-                      ))}
-                      {foundVendors.length === 0 && bizQuery && (
-                        <p className="py-3 text-center text-sm text-[#8fa3b4]">No matches for &quot;{bizQuery}&quot;.</p>
-                      )}
-                    </div>
-                    <div className="my-5 border-t border-dashed border-[#c4d7e3]" />
-                    {showAddBiz ? (
-                      <div className="rounded-xl border border-[#dde8ef] p-4">
-                        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-[#305d73]">Business Name</label>
-                        <div className="flex gap-2">
-                          <input
-                            value={newBizName}
-                            onChange={(e) => setNewBizName(e.target.value)}
-                            placeholder="e.g. Bisi's Fashion House"
-                            className="flex-1 rounded-lg border border-[#c4d7e3] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#c4d7e3]"
-                          />
-                          <Button variant="primary" size="sm" disabled={addingBiz || !newBizName.trim()} onClick={handleAddBusiness}>
-                            {addingBiz ? 'Adding…' : 'Add'}
-                          </Button>
+          {!submitted ? (
+            <>
+              {step === 1 && (
+                <div id="rvS1">
+                  <div className="step-hd"><h2 className="d3">Find the Business</h2><p className="small">Search by name, category, or @Instagram handle</p></div>
+                  <label className="inp-wrap">
+                    <Icon n="search" />
+                    <input className="inp" value={bizQuery} onChange={(e) => setBizQuery(e.target.value)} placeholder="e.g. Trendy Kicks NG or @trendykicksng" aria-label="Search for a business" />
+                  </label>
+                  <div className="picks">
+                    {foundVendors.map((v) => (
+                      <div
+                        key={v.id}
+                        className={`pick${vendorId === v.id ? ' sel' : ''}`}
+                        onClick={() => setVendorId(v.id)}
+                        onKeyDown={keyAct(() => setVendorId(v.id))}
+                        role="radio"
+                        aria-checked={vendorId === v.id}
+                        tabIndex={0}
+                        aria-label={v.name}
+                      >
+                        <div className={`mono xs ${v.tone}`} aria-hidden="true">{v.initials}</div>
+                        <div className="pick-t">
+                          <div className="pick-n">{v.name}</div>
+                          <div className="pick-s">{v.category}{v.location ? ` · ${v.location}` : ''}</div>
                         </div>
+                        <div className="pick-r"><Stars rating={v.rating} size="sm" /> <span>{v.rating}</span></div>
                       </div>
-                    ) : (
-                      <div className="text-center">
-                        <button onClick={() => setShowAddBiz(true)} className="text-sm font-semibold text-[#305d73] hover:underline">
-                          + Business not listed? Add it here
-                        </button>
-                      </div>
-                    )}
+                    ))}
+                    {foundVendors.length === 0 && bizQuery && <p className="small" style={{ textAlign: 'center' }}>No matches for &quot;{bizQuery}&quot;.</p>}
                   </div>
-                )}
+                  <hr className="hr-dash" />
+                  {showAddBiz ? (
+                    <div className="fg">
+                      <label className="fg-label" htmlFor="newBiz">Business Name</label>
+                      <div className="btn-row">
+                        <input id="newBiz" className="inp" value={newBizName} onChange={(e) => setNewBizName(e.target.value)} placeholder="e.g. Bisi's Fashion House" style={{ flex: 1 }} />
+                        <Button variant="primary" size="sm" disabled={addingBiz || !newBizName.trim()} onClick={handleAddBusiness}>{addingBiz ? 'Adding…' : 'Add'}</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ textAlign: 'center' }}>
+                      <Button variant="ghost" size="sm" onClick={() => setShowAddBiz(true)}>+ Business not listed? Add it here</Button>
+                    </div>
+                  )}
+                </div>
+              )}
 
-                {step === 2 && selectedVendor && (
-                  <div className="text-center">
-                    <div className="mb-7 flex items-center gap-3 rounded-xl border border-[#dde8ef] bg-[#f0f7fa] p-3.5 text-left">
-                      <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg text-xs font-extrabold text-white" style={{ background: selectedVendor.gradient }}>
-                        {selectedVendor.initials}
+              {step === 2 && (
+                <div id="rvS2">
+                  {selectedVendor && (
+                    <div className="sel-prev">
+                      <div className={`mono xs ${selectedVendor.tone}`} aria-hidden="true">{selectedVendor.initials}</div>
+                      <div><div className="pick-n">{selectedVendor.name}</div><div className="pick-s">{selectedVendor.category}</div></div>
+                    </div>
+                  )}
+                  <div className="step-hd c"><h2 className="d3">How was your experience?</h2><p className="small">Tap a star to set your rating</p></div>
+                  <div className="star-sel" role="group" aria-label="Star rating selector">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <span
+                        key={n}
+                        className={activeStars >= n ? 'on' : ''}
+                        onClick={() => setRating(n)}
+                        onKeyDown={keyAct(() => setRating(n))}
+                        onMouseEnter={() => setHoverRating(n)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        tabIndex={0}
+                        role="radio"
+                        aria-checked={rating === n}
+                        aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                      >
+                        <Icon n="star-f" />
                       </span>
-                      <p className="text-sm font-bold text-[#1e3d4e]">{selectedVendor.name}</p>
-                    </div>
-                    <h2 className="mb-1.5 text-lg font-bold text-[#1e3d4e]">How was your experience?</h2>
-                    <p className="mb-5 text-sm text-[#8fa3b4]">Tap a star to set your rating</p>
-                    <div className="mb-3 flex justify-center gap-2">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          onClick={() => setRating(n)}
-                          onMouseEnter={() => setHoverRating(n)}
-                          onMouseLeave={() => setHoverRating(0)}
-                          aria-label={`${n} star${n > 1 ? 's' : ''}`}
-                        >
-                          <Star
-                            size={38}
-                            className={(hoverRating || rating) >= n ? 'fill-[#f59e0b] text-[#f59e0b]' : 'fill-transparent text-[#d9e2e7]'}
-                            strokeWidth={1.5}
-                          />
-                        </button>
-                      ))}
-                    </div>
-                    <div className="min-h-[28px] font-['Montserrat'] text-lg font-extrabold text-[#4b6175]">
-                      {STAR_LABELS[hoverRating || rating]}
-                    </div>
+                    ))}
                   </div>
-                )}
+                  <div className="star-lbl" aria-live="polite">{STAR_LABELS[activeStars]}</div>
+                </div>
+              )}
 
-                {step === 3 && (
-                  <div>
-                    <h2 className="mb-1.5 text-lg font-bold text-[#1e3d4e]">Tag Your Experience</h2>
-                    <p className="mb-5 text-sm text-[#8fa3b4]">Select all that apply — choose at least one</p>
-                    <div className="flex flex-wrap gap-2">
-                      {EXPERIENCE_TAGS.map((tag) => (
-                        <button
-                          key={tag}
-                          onClick={() => toggleTag(tag)}
-                          aria-pressed={tags.includes(tag)}
-                          className={`rounded-full border-[1.5px] px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-                            tags.includes(tag) ? 'border-[#305d73] bg-[#305d73] text-white' : 'border-[#c4d7e3] text-[#4b6175] hover:border-[#4a7d96] hover:bg-[#f0f7fa] hover:text-[#305d73]'
-                          }`}
-                        >
-                          {tag}
-                        </button>
-                      ))}
-                    </div>
+              {step === 3 && (
+                <div id="rvS3">
+                  <div className="step-hd"><h2 className="d3">Tag Your Experience</h2><p className="small">Select all that apply. Choose at least one</p></div>
+                  <div className="exp-tags" role="group" aria-label="Experience tags">
+                    {EXPERIENCE_TAGS.map((tag) => (
+                      <button key={tag} type="button" className={`exp-tag${tags.includes(tag) ? ' on' : ''}`} onClick={() => toggleTag(tag)} aria-pressed={tags.includes(tag)}>{tag}</button>
+                    ))}
                   </div>
-                )}
+                </div>
+              )}
 
-                {step === 4 && (
-                  <div>
-                    <h2 className="mb-1.5 text-lg font-bold text-[#1e3d4e]">Tell Us More</h2>
-                    <p className="mb-5 text-sm text-[#8fa3b4]">Specific, detailed reviews help others make better decisions</p>
+              {step === 4 && (
+                <div id="rvS4">
+                  <div className="step-hd"><h2 className="d3">Tell Us More</h2><p className="small">Specific, detailed reviews help others make better decisions</p></div>
+                  <div className="fg">
+                    <label className="fg-label" htmlFor="rvText">Your Review</label>
                     <textarea
+                      className="txta"
+                      id="rvText"
                       value={text}
                       onChange={(e) => setText(e.target.value)}
                       maxLength={2000}
                       placeholder="What did you order? Was it as shown? How was delivery? Would you recommend them? (minimum 20 characters)"
-                      className="min-h-[160px] w-full rounded-xl border border-[#dde8ef] p-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#c4d7e3]"
+                      style={{ minHeight: 170 }}
+                      aria-describedby="charCountEl"
                     />
-                    <div className="mt-1.5 flex justify-between text-xs text-[#8fa3b4]">
-                      <span>Be honest, specific, and helpful to other shoppers.</span>
-                      <span>{text.length} / 2000</span>
-                    </div>
-                    <label className="mt-5 flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#dde8ef] bg-[#f0f7fa] p-3.5">
-                      <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="h-4 w-4 accent-[#305d73]" />
-                      <span className="text-sm text-[#4b6175]">Post anonymously (your identity is still verified internally, just hidden publicly)</span>
-                    </label>
+                    <div className="char-row"><div className="fg-hint">Be honest, specific, and helpful to other shoppers.</div><div className="tiny" id="charCountEl" aria-live="polite">{text.length} / 2000</div></div>
                   </div>
-                )}
-
-                {step === 5 && (
-                  <div>
-                    <h2 className="mb-1.5 text-lg font-bold text-[#1e3d4e]">What I Ordered vs What I Got</h2>
-                    <p className="mb-5 text-sm text-[#8fa3b4]">Optional — but this comparison makes your review 5× more trusted</p>
-                    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <label className="cursor-pointer rounded-xl border-2 border-dashed border-[#dde8ef] p-5 text-center">
-                        {orderedPhotoUrl ? (
-                          <img src={orderedPhotoUrl} alt="What I ordered" className="mx-auto mb-2 h-16 w-16 rounded-lg object-cover" />
-                        ) : uploading.ordered ? (
-                          <Loader2 size={20} className="mx-auto mb-2 animate-spin text-[#305d73]" />
-                        ) : (
-                          <ClipboardList size={20} className="mx-auto mb-2 text-[#8fa3b4]" />
-                        )}
-                        <p className="mb-1 text-xs font-bold text-[#1e3d4e]">What I Ordered</p>
-                        <p className="text-xs text-[#8fa3b4]">{orderedPhotoUrl ? 'Uploaded' : 'Add a screenshot of the listing or ad'}</p>
-                        <input type="file" accept="image/*" className="hidden" onChange={handlePhotoPick(setOrderedPhotoUrl, 'ordered')} />
-                      </label>
-                      <label className="cursor-pointer rounded-xl border-2 border-dashed border-[#dde8ef] p-5 text-center">
-                        {gotPhotoUrl ? (
-                          <img src={gotPhotoUrl} alt="What I got" className="mx-auto mb-2 h-16 w-16 rounded-lg object-cover" />
-                        ) : uploading.got ? (
-                          <Loader2 size={20} className="mx-auto mb-2 animate-spin text-[#305d73]" />
-                        ) : (
-                          <Package size={20} className="mx-auto mb-2 text-[#8fa3b4]" />
-                        )}
-                        <p className="mb-1 text-xs font-bold text-[#1e3d4e]">What I Got</p>
-                        <p className="text-xs text-[#8fa3b4]">{gotPhotoUrl ? 'Uploaded' : 'Add a photo of what actually arrived'}</p>
-                        <input type="file" accept="image/*" className="hidden" onChange={handlePhotoPick(setGotPhotoUrl, 'got')} />
-                      </label>
-                    </div>
-                    <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-[#dde8ef] p-8 text-center">
-                      {uploading.extra ? <Loader2 size={26} className="animate-spin text-[#305d73]" /> : <Camera size={26} className="text-[#8fa3b4]" />}
-                      <span className="text-sm font-medium text-[#4b6175]">Tap to upload additional photos</span>
-                      <span className="text-xs text-[#8fa3b4]">Max 5 photos · JPG, PNG, WEBP · 10MB each</span>
-                      <input type="file" accept="image/*" multiple className="hidden" onChange={handleExtraPhotos} />
-                    </label>
-                    {additionalPhotos.length > 0 && (
-                      <p className="mt-2 text-xs text-[#8fa3b4]">{additionalPhotos.length} additional photo(s) uploaded</p>
-                    )}
+                  <div className="tog" onClick={() => setAnonymous((a) => !a)} onKeyDown={keyAct(() => setAnonymous((a) => !a))} role="switch" aria-checked={anonymous} tabIndex={0}>
+                    <span className={`tog-pill${anonymous ? ' on' : ''}`} />
+                    <span>{anonymous ? <>Posting <strong>Anonymously</strong></> : <>Post as <strong>{user?.name || 'yourself'}</strong></>}</span>
                   </div>
-                )}
+                  <p className="tiny" style={{ marginTop: 9 }}>When anonymous, your identity is hidden publicly. We still verify you to prevent fake reviews.</p>
+                </div>
+              )}
 
-                {step === 6 && selectedVendor && (
-                  <div>
-                    <h2 className="mb-1.5 text-lg font-bold text-[#1e3d4e]">Preview Your Review</h2>
-                    <p className="mb-5 text-sm text-[#8fa3b4]">This is exactly how your review will appear publicly on YurSay</p>
-                    <div className="mb-5 rounded-2xl border border-[#e5e7eb] p-6">
-                      <div className="mb-3 flex items-center gap-3">
-                        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e5f4fb] text-[13px] font-extrabold text-[#305d73]">
-                          {anonymous ? 'AN' : (user?.email?.[0]?.toUpperCase() || 'Y')}
-                        </span>
-                        <div>
-                          <p className="flex items-center gap-1.5 text-sm font-extrabold text-[#1f2025]">
-                            {anonymous ? 'Anonymous Reviewer' : 'You'} <BadgeCheck size={13} className="text-[#16a34a]" />
-                          </p>
-                          <p className="text-xs text-[#a3acb7]">Just now · reviewing {selectedVendor.name}</p>
-                        </div>
-                        <Stars rating={rating} size={14} className="ml-auto" />
+              {step === 5 && (
+                <div id="rvS5">
+                  <div className="step-hd"><h2 className="d3">What I Ordered vs What I Got</h2><p className="small">Optional, but this signature comparison makes your review 5× more trusted and useful</p></div>
+                  <div className="ticket" style={{ '--tk': 'var(--mist)' }}>
+                    <label className="tk tk-up" aria-label="Upload what you ordered">
+                      <div className="tk-lbl"><Icon n="clipboard-list" /> What I Ordered</div>
+                      <div className="tk-vis">
+                        {orderedPhotoUrl ? <img src={orderedPhotoUrl} alt="What I ordered" /> : <Icon n="camera" />}
                       </div>
-                      <p className="text-sm leading-relaxed text-[#2c333b]">&quot;{text}&quot;</p>
-                      <div className="mt-3 flex flex-wrap gap-1.5">
-                        {tags.map((t) => <span key={t} className="rounded-full border border-[#305d73]/[0.13] bg-[#305d73]/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[#305d73]">{t}</span>)}
+                      <div className="tk-cap">{uploading.ordered ? 'Uploading…' : orderedPhotoUrl ? 'Uploaded' : 'Add a screenshot of the listing or ad'}</div>
+                      <input type="file" accept="image/*" className="hid" onChange={handlePhotoPick(setOrderedPhotoUrl, 'ordered')} />
+                    </label>
+                    <div className="tk-mid"><div className="tk-badge"><Icon n="plus" /></div></div>
+                    <label className="tk got tk-up" aria-label="Upload what you received">
+                      <div className="tk-lbl"><Icon n="package" /> What I Got</div>
+                      <div className="tk-vis">
+                        {gotPhotoUrl ? <img src={gotPhotoUrl} alt="What I got" /> : <Icon n="camera" />}
                       </div>
-                    </div>
-                    <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#dde8ef] bg-[#f0f7fa] p-4">
-                      <input type="checkbox" required className="mt-0.5 h-4 w-4 accent-[#305d73]" />
-                      <span className="text-sm text-[#4b6175]">I confirm this review is based on my genuine experience and does not violate YurSay&apos;s community guidelines.</span>
+                      <div className="tk-cap">{uploading.got ? 'Uploading…' : gotPhotoUrl ? 'Uploaded' : 'Add a photo of what actually arrived'}</div>
+                      <input type="file" accept="image/*" className="hid" onChange={handlePhotoPick(setGotPhotoUrl, 'got')} />
                     </label>
                   </div>
-                )}
-
-                <div className="mt-10 flex items-center justify-between border-t border-[#f0f2f4] pt-6">
-                  <button
-                    onClick={() => setStep((s) => Math.max(1, s - 1))}
-                    className={`text-sm font-bold text-[#4b6175] ${step === 1 ? 'invisible' : ''}`}
-                  >
-                    ← Back
-                  </button>
-                  {step < 6 ? (
-                    <Button variant="primary" size="lg" disabled={!canGoNext()} onClick={() => canGoNext() && setStep((s) => s + 1)}>
-                      Continue →
-                    </Button>
-                  ) : (
-                    <Button variant="primary" size="lg" disabled={submitting} onClick={handleSubmit}>
-                      {submitting ? 'Submitting…' : 'Submit Review'}
-                    </Button>
+                  <hr className="hr-dash" />
+                  <div className="d4" style={{ marginBottom: 10 }}>More Photos <span className="tiny" style={{ fontWeight: 500, letterSpacing: 0 }}>(optional)</span></div>
+                  {additionalPhotos.length > 0 && (
+                    <div className="rv-photos" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
+                      {additionalPhotos.map((u) => <img key={u} src={u} alt="" style={{ width: 72, height: 72, borderRadius: 12, objectFit: 'cover' }} />)}
+                    </div>
                   )}
+                  <label className="up-zone" aria-label="Upload more photos">
+                    <Icon n="camera" />
+                    <div style={{ fontSize: 15, fontWeight: 600 }}>{uploading.extra ? 'Uploading…' : 'Tap to upload additional photos'}</div>
+                    <div className="tiny">Max 5 photos · JPG, PNG, WEBP · 10MB each · No videos</div>
+                    <input type="file" accept="image/*" multiple className="hid" onChange={handleExtraPhotos} />
+                  </label>
                 </div>
-              </>
-            ) : (
-              <div className="text-center">
-                <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-[#e9f9ee] text-[#16a34a]">
-                  <Check size={28} />
+              )}
+
+              {step === 6 && (
+                <div id="rvS6">
+                  <div className="step-hd"><h2 className="d3">Preview Your Review</h2><p className="small">This is exactly how your review will appear publicly on YurSay</p></div>
+                  <div className="rv" style={{ marginBottom: 18 }}>
+                    <div className="rv-bubble">
+                      <Stars rating={rating} size="md" />
+                      <div className="rv-body">&quot;{text}&quot;</div>
+                      <div className="tags">{tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>
+                      {(orderedPhotoUrl || gotPhotoUrl) && (
+                        <div>
+                          <div className="ticket">
+                            <div className="tk"><div className="tk-lbl"><Icon n="clipboard-list" /> What I Ordered</div><div className="tk-vis">{orderedPhotoUrl ? <img src={orderedPhotoUrl} alt="" /> : <Icon n="camera" />}</div></div>
+                            <div className="tk-mid"><div className="tk-badge"><Icon n="check" /></div></div>
+                            <div className="tk got"><div className="tk-lbl"><Icon n="package" /> What I Got</div><div className="tk-vis">{gotPhotoUrl ? <img src={gotPhotoUrl} alt="" /> : <Icon n="camera" />}</div></div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="rv-by">
+                      <div className="av t0">{initials}</div>
+                      <div>
+                        <div className="rv-name">{anonymous ? 'Anonymous Reviewer' : displayName} <Chip variant="ok" size="sm" icon="badge-check">Verified</Chip></div>
+                        <div className="rv-date">Just now{selectedVendor ? ` · reviewing ${selectedVendor.name}` : ''}</div>
+                      </div>
+                    </div>
+                  </div>
+                  <label className="confirm">
+                    <input type="checkbox" checked={termsOk} onChange={(e) => setTermsOk(e.target.checked)} />
+                    <span>I confirm this review is based on my genuine experience and does not violate <Link className="lnk" to="/guidelines">YurSay&apos;s community guidelines</Link>.</span>
+                  </label>
                 </div>
-                <h2 className="mb-2.5 text-2xl font-extrabold text-[#1e3d4e]">Your voice is out there!</h2>
-                <p className="mx-auto mb-6 max-w-sm text-sm leading-relaxed text-[#4b6175]">
-                  Your review helps thousands of Nigerians shop smarter and safer. Thank you for building trust in African commerce.
-                </p>
-                <div className="flex flex-wrap justify-center gap-3">
+              )}
+
+              <div className="rv-nav">
+                <button type="button" className="btn btn-ghost" onClick={() => setStep((s) => Math.max(1, s - 1))} style={{ visibility: step > 1 ? 'visible' : 'hidden' }}>← Back</button>
+                <button
+                  type="button"
+                  className={`btn btn-primary btn-lg${step === 6 ? ' is-publish' : ''}`}
+                  disabled={step < 6 ? !canGoNext() : submitting}
+                  onClick={onNext}
+                >
+                  {step === 6 ? (submitting ? 'Publishing…' : 'Publish My Review') : 'Continue →'}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div id="rvSuccess">
+              <div className="success">
+                <div className="success-ico" aria-hidden="true"><Icon n="check" /></div>
+                <h2 className="d2">Your voice is out there!</h2>
+                <p className="lede">Your review helps thousands of Nigerians shop smarter and safer. Thank you for building trust in African commerce.</p>
+                <div className="btn-row" style={{ justifyContent: 'center', marginTop: 6 }}>
                   <Button variant="primary" size="lg" onClick={() => navigate(`/business/${vendorId}`)}>View Business</Button>
                   <Button variant="outline" size="lg" onClick={resetForm}>Write Another Review</Button>
                 </div>
               </div>
-            )}
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </Shell>
   );
 };
 

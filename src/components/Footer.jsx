@@ -1,66 +1,70 @@
-import { useNavigate } from 'react-router-dom';
-import { AtSign, Hash, Music2, MessageCircle } from 'lucide-react';
-
-const logo = '/yursaylogo.png';
-
-const socialLinks = [
-  { name: 'Instagram', icon: AtSign },
-  { name: 'Twitter/X', icon: Hash },
-  { name: 'TikTok', icon: Music2 },
-  { name: 'WhatsApp', icon: MessageCircle },
-];
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import Icon from './Icon';
 
 const Footer = () => {
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [showTop, setShowTop] = useState(false);
+
+  useEffect(() => {
+    document.body.dataset.page = pathname === '/' ? 'home' : 'inner';
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 600);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
-    <footer className="border-t border-white/10 bg-[#0D1A22] px-4 pb-8 pt-14 text-white">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-12 grid grid-cols-1 gap-10 md:grid-cols-4">
-          <div className="md:col-span-2">
-            <img src={logo} alt="YurSay" className="h-8 w-auto" />
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/60">
-              Africa&apos;s first dedicated consumer review platform. Real experiences. Verified vendors. Transparent trust — from Lagos to 54 countries.
-            </p>
-            <div className="mt-5 flex gap-3">
-              {socialLinks.map((s) => (
-                <button
-                  key={s.name}
-                  type="button"
-                  aria-label={s.name}
-                  className="grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-white/60 transition-colors hover:bg-white/20 hover:text-white"
-                >
-                  <s.icon size={16} />
-                </button>
-              ))}
+    <>
+      <button className={`scroll-top${showTop ? ' vis' : ''}`} type="button" aria-label="Scroll to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icon n="arrow-up" /></button>
+      <footer className="footer dark" id="siteFooter">
+        <div className="wrap">
+          <div className="footer-grid">
+            <div>
+              <div className="logo" style={{ cursor: 'default' }}>Yur<em>Say</em></div>
+              <p className="footer-desc">Africa&apos;s first dedicated consumer review platform. Real experiences. Verified vendors. Transparent trust, from Lagos to 54 countries.</p>
+              <div className="footer-soc" aria-label="Social media links">
+                <button type="button" aria-label="Instagram"><Icon n="instagram" /></button>
+                <button type="button" aria-label="Twitter/X"><Icon n="twitter" /></button>
+                <button type="button" aria-label="TikTok"><Icon n="music-2" /></button>
+                <button type="button" aria-label="WhatsApp"><Icon n="message-circle" /></button>
+              </div>
             </div>
+            <nav className="footer-col" aria-label="Discover links">
+              <h4>Discover</h4>
+              <Link to="/search">Search Businesses</Link>
+              <Link to="/categories">Browse Categories</Link>
+              <Link to="/">Top Rated</Link>
+            </nav>
+            <nav className="footer-col" aria-label="Business links">
+              <h4>For Businesses</h4>
+              <Link to="/signup">Claim Profile</Link>
+              <Link to="/business-dashboard">Business Dashboard</Link>
+              <Link to="/pricing">Pricing &amp; Plans</Link>
+            </nav>
+            <nav className="footer-col" aria-label="Company links">
+              <h4>Company</h4>
+              <Link to="/about">About</Link>
+              <Link to="/blog">Blog</Link>
+              <Link to="/careers">Careers</Link>
+              <Link to="/advertise">Advertise</Link>
+              <Link to="/reviews">Recent Reviews</Link>
+              <Link to="/write-review">Write a Review</Link>
+              <Link to="/terms">Terms</Link>
+              <Link to="/privacy">Privacy</Link>
+              <Link to="/guidelines">Guidelines</Link>
+              <a href="mailto:hello@yursay.com">hello@yursay.com</a>
+            </nav>
           </div>
-
-          <div>
-            <h4 className="mb-4 text-sm font-semibold text-white">Discover</h4>
-            <ul className="space-y-2.5">
-              <li><button type="button" onClick={() => navigate('/search')} className="text-sm text-white/55 transition-colors hover:text-white">Search Businesses</button></li>
-              <li><button type="button" onClick={() => navigate('/categories')} className="text-sm text-white/55 transition-colors hover:text-white">Browse Categories</button></li>
-              <li><button type="button" onClick={() => navigate('/')} className="text-sm text-white/55 transition-colors hover:text-white">Top Rated</button></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 text-sm font-semibold text-white">For Businesses</h4>
-            <ul className="space-y-2.5">
-              <li><button type="button" onClick={() => navigate('/signup')} className="text-sm text-white/55 transition-colors hover:text-white">Claim Your Business</button></li>
-              <li><button type="button" onClick={() => navigate('/write-review')} className="text-sm text-white/55 transition-colors hover:text-white">Write a Review</button></li>
-              <li><a href="mailto:hello@yursay.com" className="text-sm text-white/55 transition-colors hover:text-white">hello@yursay.com</a></li>
-            </ul>
+          <div className="footer-bottom">
+            <p>© 2026 YurSay Technology Limited · Lagos, Nigeria · www.yursay.com</p>
+            <p>Built for Africa · Starting Nigeria → 54 Countries</p>
           </div>
         </div>
-
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 sm:flex-row">
-          <p className="text-xs text-white/40">&copy; 2026 YurSay Technology Limited · Lagos, Nigeria</p>
-          <p className="text-xs text-white/40">Built for Africa · Starting Nigeria → 54 Countries</p>
-        </div>
-      </div>
-    </footer>
+      </footer>
+    </>
   );
 };
 

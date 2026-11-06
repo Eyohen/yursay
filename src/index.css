@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Open+Sans:wght@400;500;600;700&family=Source+Sans+3:wght@400;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700;800&display=swap');
 
 @font-face {
   font-family: 'Geist';
@@ -17,9 +17,9 @@
     @apply scroll-smooth;
   }
   body {
-    background: #f4f7f9;
-    color: #1a1a1a;
-    font-family: 'Open Sans', 'Inter', 'Geist', sans-serif;
+    background: #ffffff;
+    color: #000000;
+    font-family: 'Albert Sans', 'Geist', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     margin: 0;
@@ -32,5 +32,25 @@
   h5,
   h6 {
     @apply font-display;
+  }
+}
+
+@layer components {
+  .premium-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: .08em;
+    color: #000;
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -.045em;
+    line-height: 1;
+  }
+
+  .premium-logo span {
+    border-radius: .42em .42em .42em .08em;
+    background: #000;
+    color: #c1ff72;
+    padding: .15em .3em .17em;
   }
 }

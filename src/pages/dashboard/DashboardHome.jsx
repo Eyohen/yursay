@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Icon from '../../components/Icon';
+import Button from '../../components/Button';
 
 const stats = [
-  { label: 'Total Connections', value: '47', change: '+5 this week', color: 'text-accent' },
-  { label: 'Pending Requests', value: '12', change: '3 new today', color: 'text-amber-500' },
-  { label: 'Active Opportunities', value: '8', change: '2 matches found', color: 'text-green-500' },
-  { label: 'Messages', value: '23', change: '3 unread', color: 'text-purple-500' },
+  { label: 'Total Connections', value: '47', change: '+5 this week', icon: 'users' },
+  { label: 'Pending Requests', value: '12', change: '3 new today', icon: 'clock' },
+  { label: 'Active Opportunities', value: '8', change: '2 matches found', icon: 'handshake' },
+  { label: 'Messages', value: '23', change: '3 unread', icon: 'message-circle' },
 ];
 
 const recentMatches = [
@@ -23,6 +25,8 @@ const recentActivity = [
   { text: 'Atlas Capital Group wants to connect', time: '1 day ago', type: 'connection' },
 ];
 
+const activityIcon = { connection: 'users', opportunity: 'handshake', message: 'message-circle', profile: 'eye' };
+
 const upcomingEvents = [
   { title: 'B2B Networking Mixer', date: 'Apr 5, 2025', time: '2:00 PM WAT' },
   { title: 'AI in Business Webinar', date: 'Apr 8, 2025', time: '11:00 AM WAT' },
@@ -35,97 +39,82 @@ const DashboardHome = () => {
     : profile?.contactName?.split(' ')[0] || profile?.businessName || 'there';
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Welcome back, {firstName}</h1>
-        <p className="text-gray-500 mt-1">
-          {user?.accountType === 'business'
-            ? 'Here is a snapshot of your business network activity.'
-            : 'Here is a snapshot of your personal network activity.'}
-        </p>
+    <div style={{ display: 'grid', gap: 20 }}>
+      <div className="pn-hd">
+        <div>
+          <h2 className="d3">Welcome back, {firstName}</h2>
+          <p className="small">
+            {user?.accountType === 'business'
+              ? 'Here is a snapshot of your business network activity.'
+              : 'Here is a snapshot of your personal network activity.'}
+          </p>
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {stats.map((stat) => (
-          <div key={stat.label} className="bg-white rounded-xl p-5 border border-gray-200">
-            <p className="text-sm text-gray-500 mb-1">{stat.label}</p>
-            <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
-            <p className="text-xs text-gray-400 mt-1">{stat.change}</p>
+      <div className="stats">
+        {stats.map((stat, i) => (
+          <div key={stat.label} className={`stat${i === 0 ? ' hl' : ''}`}>
+            <div className="stat-ico"><Icon n={stat.icon} /></div>
+            <div className="stat-num">{stat.value}</div>
+            <div className="stat-lbl">{stat.label}</div>
+            <div className="stat-trend">{stat.change}</div>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* AI Matches */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200">
-          <div className="flex items-center justify-between p-5 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900">AI-Recommended Matches</h2>
-            <Link to="/dashboard/discover" className="text-sm text-accent hover:text-accent-dark font-medium">
-              View All
-            </Link>
-          </div>
-          <div className="divide-y divide-gray-50">
-            {recentMatches.map((match) => (
-              <div key={match.name} className="flex items-center justify-between p-5 hover:bg-gray-50 transition-colors">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent text-sm font-bold">
-                    {match.avatar}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-900">{match.name}</p>
-                    <p className="text-xs text-gray-500">{match.type}</p>
-                  </div>
+      <div className="card">
+        <div className="card-hd">
+          <h3 className="card-t"><Icon n="sparkles" /> AI-Recommended Matches</h3>
+          <Button to="/dashboard/discover" variant="ghost" size="xs">View All</Button>
+        </div>
+        <div style={{ display: 'grid', gap: 14 }}>
+          {recentMatches.map((match) => (
+            <div key={match.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+                <div className="av t0">{match.avatar}</div>
+                <div>
+                  <strong>{match.name}</strong>
+                  <p className="tiny">{match.type}</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold text-green-600">{match.match}% match</span>
-                  <button className="px-3 py-1.5 text-xs font-medium text-accent border border-accent rounded-full hover:bg-accent hover:text-white transition-all">
-                    Connect
-                  </button>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span className="chip chip-ok">{match.match}% match</span>
+                <Button variant="outline" size="xs">Connect</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(300px,1fr))', gap: 20 }}>
+        <div className="card">
+          <div className="card-hd"><h3 className="card-t"><Icon n="bar-chart-3" /> Recent Activity</h3></div>
+          <div style={{ display: 'grid', gap: 16 }}>
+            {recentActivity.map((item, i) => (
+              <div key={i} style={{ display: 'flex', gap: 12 }}>
+                <span className="av xs t0"><Icon n={activityIcon[item.type]} /></span>
+                <div>
+                  <p style={{ fontSize: 15 }}>{item.text}</p>
+                  <p className="tiny">{item.time}</p>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Right column */}
-        <div className="space-y-6">
-          {/* Activity */}
-          <div className="bg-white rounded-xl border border-gray-200">
-            <div className="p-5 border-b border-gray-100">
-              <h2 className="font-semibold text-gray-900">Recent Activity</h2>
-            </div>
-            <div className="p-4 space-y-4">
-              {recentActivity.map((item, i) => (
-                <div key={i} className="flex gap-3">
-                  <div className={`w-2 h-2 rounded-full mt-1.5 flex-shrink-0 ${
-                    item.type === 'connection' ? 'bg-accent' :
-                    item.type === 'opportunity' ? 'bg-green-500' :
-                    item.type === 'message' ? 'bg-purple-500' : 'bg-gray-300'
-                  }`} />
-                  <div>
-                    <p className="text-sm text-gray-700">{item.text}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{item.time}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+        <div className="card fill">
+          <div className="card-hd"><h3 className="card-t"><Icon n="party-popper" /> Upcoming Events</h3></div>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {upcomingEvents.map((event) => (
+              <div key={event.title} className="card" style={{ padding: 18 }}>
+                <strong>{event.title}</strong>
+                <p className="tiny">{event.date} &middot; {event.time}</p>
+              </div>
+            ))}
           </div>
-
-          {/* Upcoming Events */}
-          <div className="bg-white rounded-xl border border-gray-200">
-            <div className="p-5 border-b border-gray-100">
-              <h2 className="font-semibold text-gray-900">Upcoming Events</h2>
-            </div>
-            <div className="p-4 space-y-3">
-              {upcomingEvents.map((event) => (
-                <div key={event.title} className="p-3 bg-gray-50 rounded-lg">
-                  <p className="text-sm font-medium text-gray-900">{event.title}</p>
-                  <p className="text-xs text-gray-500 mt-1">{event.date} &middot; {event.time}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <p className="tiny" style={{ marginTop: 14 }}>
+            <Link to="/dashboard/opportunities" className="btn-text">Browse opportunities</Link>
+          </p>
         </div>
       </div>
     </div>

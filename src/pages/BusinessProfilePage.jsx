@@ -1,19 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import {
-  BadgeCheck, AtSign, MapPin, PenLine, Bookmark, Share2, TriangleAlert,
-  CircleCheck, Zap, Clock, ShieldCheck, MessageCircle, Phone,
-} from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import Stars from '../components/Stars';
 import ReviewCard from '../components/ReviewCard';
 import Chip from '../components/Chip';
 import Button from '../components/Button';
-import TrustPill from '../components/TrustPill';
+import Icon from '../components/Icon';
 import { getVendor, getVendorReviews, adaptVendor, adaptReview, saveVendor, unsaveVendor } from '../lib/vendors';
-
-const RATING_COLORS = { 5: '#16a34a', 4: '#6497ad', 3: '#94a3b8', 2: '#d97706', 1: '#dc2626' };
 
 const BusinessProfilePage = () => {
   const { id } = useParams();
@@ -24,7 +18,10 @@ const BusinessProfilePage = () => {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [tab, setTab] = useState('reviews');
+  const [tab, setTab] = useState('overview');
+  const [starFilter, setStarFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('recent');
+  const [rvQuery, setRvQuery] = useState('');
 
   useEffect(() => {
     setLoading(true);
@@ -46,7 +43,7 @@ const BusinessProfilePage = () => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     vendorReviews.forEach((r) => { counts[r.rating] = (counts[r.rating] || 0) + 1; });
     return [5, 4, 3, 2, 1].map((stars) => ({
-      stars, color: RATING_COLORS[stars],
+      stars,
       pct: Math.round((counts[stars] / vendorReviews.length) * 100),
     }));
   }, [vendorReviews]);
@@ -60,11 +57,22 @@ const BusinessProfilePage = () => {
       .map(([tag, count]) => ({ tag, pct: Math.round((count / vendorReviews.length) * 100) }));
   }, [vendorReviews]);
 
+  const visibleReviews = useMemo(() => {
+    let list = [...vendorReviews];
+    if (starFilter === '12') list = list.filter((r) => r.rating <= 2);
+    else if (starFilter !== 'all') list = list.filter((r) => r.rating === Number(starFilter));
+    if (rvQuery.trim()) list = list.filter((r) => r.body.toLowerCase().includes(rvQuery.trim().toLowerCase()));
+    if (sortBy === 'helpful') list.sort((x, y) => y.helpful - x.helpful);
+    else if (sortBy === 'high') list.sort((x, y) => y.rating - x.rating);
+    else if (sortBy === 'low') list.sort((x, y) => x.rating - y.rating);
+    return list;
+  }, [vendorReviews, starFilter, sortBy, rvQuery]);
+
   const trustSignals = vendor ? [
-    { icon: CircleCheck, label: 'Verified Reviewers', pct: vendor.trustSignals?.verifiedReviewerPct ?? 0, full: false },
-    { icon: Zap, label: 'Owner Response Rate', pct: vendor.trustSignals?.ownerResponseRatePct ?? 0, full: false },
-    { icon: Clock, label: 'Review Recency', pct: vendor.trustSignals?.recencyPct ?? 0, full: false },
-    { icon: ShieldCheck, label: 'No Fraud Signals', pct: vendor.trustSignals?.fraudSignalsClear ? 100 : 0, full: true },
+    { icon: 'circle-check', label: 'Verified Reviewers', pct: vendor.trustSignals?.verifiedReviewerPct ?? 0, full: false },
+    { icon: 'zap', label: 'Owner Response Rate', pct: vendor.trustSignals?.ownerResponseRatePct ?? 0, full: false },
+    { icon: 'clock', label: 'Review Recency', pct: vendor.trustSignals?.recencyPct ?? 0, full: false },
+    { icon: 'shield-check', label: 'No Fraud Signals', pct: vendor.trustSignals?.fraudSignalsClear ? 100 : 0, full: true },
   ] : [];
 
   const handleSaveToggle = async () => {
@@ -83,179 +91,193 @@ const BusinessProfilePage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white text-[#111827]">
+      <>
         <Navbar />
-        <main className="flex min-h-[70vh] items-center justify-center pt-[66px]">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#dde8ef] border-t-[#305d73]" />
-        </main>
+        <div className="page active"><div className="wrap pg-top"><div className="empty"><div className="small">Loading…</div></div></div></div>
         <Footer />
-      </div>
+      </>
     );
   }
 
   if (notFound || !vendor) {
     return (
-      <div className="min-h-screen bg-white text-[#111827]">
+      <>
         <Navbar />
-        <main className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 pt-[66px] text-center">
-          <h1 className="text-2xl font-bold text-[#1e3d4e]">Business not found</h1>
-          <p className="max-w-sm text-sm text-[#4b6175]">This listing doesn&apos;t exist or may have been removed.</p>
-          <Button variant="primary" to="/search">Back to Search</Button>
-        </main>
+        <div className="page active">
+          <div className="wrap pg-top">
+            <div className="empty">
+              <div className="empty-ico"><Icon n="search-x" /></div>
+              <div className="d3">Business not found</div>
+              <div className="small">This listing doesn&apos;t exist or may have been removed.</div>
+              <Button variant="primary" to="/search">Back to Search</Button>
+            </div>
+          </div>
+        </div>
         <Footer />
-      </div>
+      </>
     );
   }
 
+  const writeReview = () => navigate(`/write-review?vendor=${vendor.id}`);
+  const contactValue = vendor.whatsapp || vendor.phone;
+  const reviewList = tab === 'overview' ? visibleReviews.slice(0, 2) : visibleReviews;
+  const aboutText = vendor.description || `${vendor.category} business${vendor.location ? ` in ${vendor.location}` : ''}.`;
+
   return (
-    <div className="min-h-screen bg-white text-[#111827]">
+    <>
       <Navbar />
-      <main>
-        <section
-          className="relative overflow-hidden pb-0 pt-[110px]"
-          style={{ background: 'linear-gradient(175deg, #1e3d4e 0%, #305d73 100%)' }}
-        >
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_80%_at_90%_10%,rgba(193,255,114,0.06)_0,transparent_55%)]" />
-          <div className="relative mx-auto max-w-6xl px-4 pb-7 sm:px-6 lg:px-8">
-            <div className="mb-6 flex flex-wrap items-end gap-5">
-              <span className="grid h-[92px] w-[92px] flex-shrink-0 place-items-center rounded-2xl bg-white font-['Montserrat'] text-3xl font-black text-[#305d73] shadow-[0_8px_32px_rgba(0,0,0,0.2)]">
-                {vendor.initials}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
-                  <h1 className="font-['Montserrat'] text-[clamp(22px,3vw,30px)] font-black tracking-tight text-white">{vendor.name}</h1>
-                  {vendor.verified && <Chip variant="ok" size="lg" icon={BadgeCheck}>Verified</Chip>}
-                  {vendor.handle && <Chip variant="acc" size="lg" icon={AtSign}>{vendor.handle}</Chip>}
+      <div className="page active">
+        <div className="wrap pg-top">
+          <div className="bz dark">
+            <div className="bz-in">
+              <div className={`mono xl ${vendor.tone || 't0'}`}>{vendor.initials}</div>
+              <div className="bz-main">
+                <h1>{vendor.name}</h1>
+                <div className="chips">
+                  {vendor.verified && <Chip variant="ok" size="lg" icon="badge-check">Verified</Chip>}
+                  {vendor.handle && <Chip variant="acc" size="lg" icon="instagram">{vendor.handle}</Chip>}
                 </div>
-                <div className="flex flex-wrap items-center gap-3.5">
-                  <span className="flex items-center gap-1.5 text-[13px] text-white/75">
-                    <Stars rating={vendor.rating} size={14} />
-                    <strong className="font-['Montserrat'] text-base font-extrabold text-white">{vendor.rating.toFixed(1)}</strong>
-                    <span className="text-white/40">({vendor.reviewCount} reviews)</span>
-                  </span>
-                  {vendor.location && <span className="flex items-center gap-1.5 text-[13px] text-white/75"><MapPin size={13} /> {vendor.location}</span>}
-                  <span className="text-[13px] text-white/75">{vendor.category}</span>
-                  <TrustPill score={vendor.trustScore} />
+                <div className="bz-meta">
+                  <span><Stars rating={vendor.rating} size="md" /><span className="bz-rate">{vendor.rating.toFixed(1)}</span><span className="bz-count">({vendor.reviewCount.toLocaleString()} reviews)</span></span>
+                  {vendor.location && <span><Icon n="map-pin" /> {vendor.location}</span>}
+                  <span>{vendor.category}</span>
+                  <span className="trust-pill"><Icon n="shield-check" /> Trust Score: <strong>{vendor.trustScore}</strong></span>
+                </div>
+                <div className="btn-row">
+                  <button type="button" className="btn btn-accent btn-sm" onClick={writeReview}><Icon n="pen-line" /> Write a Review</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={handleSaveToggle}><Icon n="bookmark" /> {saved ? 'Saved' : 'Save'}</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigator.clipboard?.writeText(window.location.href)}><Icon n="share-2" /> Share</button>
+                  <button type="button" className="btn btn-ghost btn-sm"><Icon n="triangle-alert" /> Report</button>
                 </div>
               </div>
             </div>
-            <div className="mb-0 flex flex-wrap gap-2">
-              <Button variant="accent" size="sm" icon={PenLine} onClick={() => navigate(`/write-review?vendor=${vendor.id}`)}>Write a Review</Button>
-              <Button variant="darkOutline" size="sm" icon={Bookmark} onClick={handleSaveToggle}>{saved ? 'Saved' : 'Save'}</Button>
-              <Button variant="darkOutline" size="sm" icon={Share2} onClick={() => navigator.clipboard?.writeText(window.location.href)}>Share</Button>
-              <Button variant="darkOutline" size="sm" icon={TriangleAlert}>Report</Button>
-            </div>
-            <nav className="mt-6 flex gap-1 border-t border-white/10 pt-0">
-              {['overview', 'reviews', 'about'].map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={`border-b-2 px-4 py-3 text-[13px] font-bold capitalize transition-colors ${tab === t ? 'border-[#c1ff72] text-white' : 'border-transparent text-white/50 hover:text-white'}`}
-                >
-                  {t === 'about' ? 'About & Contact' : t}
-                </button>
+            <nav className="bz-tabs" aria-label="Business page tabs">
+              {[['overview', 'Overview'], ['reviews', 'Reviews'], ['about', 'About & Contact']].map(([t, label]) => (
+                <button key={t} type="button" className={`biz-tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>{label}</button>
               ))}
             </nav>
           </div>
-        </section>
 
-        <section className="px-4 py-10 sm:px-6 lg:px-8">
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
-            <div>
-              {/* Rating overview */}
-              <div className="mb-6 flex flex-wrap items-center gap-8 rounded-2xl border border-[#e5e7eb] bg-white p-6 shadow-sm">
-                <div className="flex-shrink-0 text-center">
-                  <div className="font-['Montserrat'] text-6xl font-black leading-none text-[#1e3d4e]">{vendor.rating.toFixed(1)}</div>
-                  <Stars rating={vendor.rating} size={16} className="my-2 justify-center" />
-                  <div className="text-xs text-[#8fa3b4]">{vendor.reviewCount} verified reviews</div>
-                </div>
-                {ratingBreakdown.length > 0 && (
-                  <div className="min-w-[200px] flex-1">
-                    {ratingBreakdown.map((r) => (
-                      <div key={r.stars} className="mb-1.5 flex items-center gap-2 text-xs text-[#4b6175]">
-                        <span className="w-3">{r.stars}</span>
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#dde8ef]">
-                          <div className="h-full rounded-full" style={{ width: `${r.pct}%`, background: r.color }} />
-                        </div>
-                        <span className="w-8 text-right">{r.pct}%</span>
-                      </div>
-                    ))}
+          <div className="bz-body">
+            <div className="bz-col">
+              {tab !== 'about' && (
+                <div className="rate">
+                  <div>
+                    <div className="rate-n">{vendor.rating.toFixed(1)}</div>
+                    <Stars rating={vendor.rating} size="lg" className="" />
+                    <div className="tiny">{vendor.reviewCount.toLocaleString()} verified reviews</div>
                   </div>
-                )}
-                {topTags.length > 0 && (
-                  <div className="flex-shrink-0">
-                    <p className="mb-2.5 text-[11px] font-extrabold uppercase tracking-wide text-[#8fa3b4]">Top Experience Tags</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {topTags.map((t) => <Chip key={t.tag} variant="primary">{t.tag} {t.pct}%</Chip>)}
+                  {ratingBreakdown.length > 0 && (
+                    <div>
+                      {ratingBreakdown.map((r) => (
+                        <div key={r.stars} className="r-row"><span className="r-num">{r.stars}</span><span className="r-track"><span className="r-fill" style={{ width: `${r.pct}%` }} /></span><span className="r-pct">{r.pct}%</span></div>
+                      ))}
+                    </div>
+                  )}
+                  {topTags.length > 0 && (
+                    <div style={{ display: 'grid', gap: 10 }}>
+                      <div className="lbl">Top Experience Tags</div>
+                      <div className="tags">
+                        {topTags.map((t, i) => <Chip key={t.tag} variant={['ok', 'primary', 'acc'][i]}>{t.tag} {t.pct}%</Chip>)}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === 'reviews' && (
+                <div className="filters">
+                  <span className="filter-lbl">Filter:</span>
+                  <select className="sel" value={starFilter} onChange={(e) => setStarFilter(e.target.value)} aria-label="Filter by star rating">
+                    <option value="all">All Stars</option><option value="5">5 Stars</option><option value="4">4 Stars</option><option value="3">3 Stars</option><option value="12">1–2 Stars</option>
+                  </select>
+                  <select className="sel" value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort reviews">
+                    <option value="recent">Most Recent</option><option value="helpful">Most Helpful</option><option value="high">Highest Rated</option><option value="low">Lowest Rated</option>
+                  </select>
+                  <label className="inp-wrap"><Icon n="search" /><input className="inp pill" value={rvQuery} onChange={(e) => setRvQuery(e.target.value)} placeholder="Search within reviews…" aria-label="Search within reviews" /></label>
+                </div>
+              )}
+
+              {tab !== 'about' && (
+                <div className="rv-feed">
+                  {reviewList.length > 0
+                    ? reviewList.map((r) => <ReviewCard key={r.id} review={r} />)
+                    : (
+                      <div className="empty">
+                        <div className="small">{vendorReviews.length ? 'No reviews match your filters.' : `No reviews yet for ${vendor.name}. Be the first to share your experience.`}</div>
+                      </div>
+                    )}
+                </div>
+              )}
+              {tab === 'overview' && visibleReviews.length > 2 && (
+                <div className="more"><button type="button" className="btn btn-outline" onClick={() => setTab('reviews')}>See All Reviews</button></div>
+              )}
+
+              {tab === 'about' && (
+                <div className="bz-about">
+                  <div className="box">
+                    <div className="box-t">About {vendor.name}</div>
+                    <p className="small">{aboutText}</p>
+                    <div style={{ marginTop: 10 }}>
+                      <div className="sum-row"><span>Category</span><b>{vendor.category}</b></div>
+                      {vendor.location && <div className="sum-row"><span>Location</span><b>{vendor.location}</b></div>}
+                      {vendor.handle && <div className="sum-row"><span>Instagram</span><b>{vendor.handle}</b></div>}
+                      <div className="sum-row"><span>Reviews</span><b>{vendor.reviewCount.toLocaleString()}</b></div>
+                      <div className="sum-row"><span>Trust Score</span><b>{vendor.trustScore}</b></div>
                     </div>
                   </div>
-                )}
-              </div>
-
-              <div className="flex flex-col gap-4">
-                {vendorReviews.length > 0 ? (
-                  vendorReviews.map((r) => <ReviewCard key={r.id} review={r} />)
-                ) : (
-                  <div className="rounded-2xl border border-dashed border-[#dde8ef] p-10 text-center text-sm text-[#8fa3b4]">
-                    No reviews yet for {vendor.name}. Be the first to share your experience.
+                  <div className="box">
+                    <div className="box-t">Opening Hours</div>
+                    <div className="sum-row"><span>Hours</span><b>{vendor.businessHours || 'Not provided'}</b></div>
+                    <button type="button" className="btn btn-primary btn-w" style={{ marginTop: 16 }} onClick={handleContact} disabled={!contactValue}><Icon n="phone" /> Contact Business</button>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
-            {/* Sidebar */}
-            <div>
-              <div className="mb-4 rounded-2xl bg-[#1e3d4e] p-6 text-center text-white">
-                <div className="font-['Montserrat'] text-[56px] font-black leading-none text-[#c1ff72]">{vendor.trustScore}</div>
-                <div className="mt-0.5 text-[10px] font-bold uppercase tracking-[2px] text-white/35">Trust Score</div>
-                <div className="my-3.5 h-px bg-white/[0.07]" />
-                <div className="flex flex-col gap-3 text-left">
-                  {trustSignals.map((sig) => (
-                    <div key={sig.label} className="flex items-center gap-2.5">
-                      <sig.icon size={14} className="flex-shrink-0 text-[#c1ff72]" />
-                      <span className="min-w-0 flex-1 text-xs text-white/60">{sig.label}</span>
-                      <div className="h-1 w-[72px] flex-shrink-0 overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full"
-                          style={{ width: `${sig.pct}%`, background: sig.full ? 'linear-gradient(90deg,#22c55e,#a0e050)' : 'linear-gradient(90deg,#4a7d96,#c1ff72)' }}
-                        />
-                      </div>
+            <aside className="bz-side">
+              <div className="trust dark">
+                <div className="trust-hd">
+                  <span className="dial" style={{ '--v': vendor.trustScore }}><span className="trust-num">{vendor.trustScore}</span></span>
+                  <div className="trust-sub">Trust Score</div>
+                </div>
+                <div>
+                  {trustSignals.map((sig, i) => (
+                    <div key={sig.label} className="trust-sig" style={i === trustSignals.length - 1 ? { marginBottom: 0 } : undefined}>
+                      <Icon n={sig.icon} /><span>{sig.label}</span>
+                      <span className="sig-bar"><span className="sig-fill" style={{ width: `${sig.pct}%` }} /></span>
                     </div>
                   ))}
                 </div>
-                <p className="mt-3.5 text-[10px] font-semibold uppercase tracking-wide text-white/25">
-                  {vendor.trustSignals?.fraudSignalsClear === false ? 'Suspicious activity flagged' : 'No suspicious activity detected'}
-                </p>
+                <p className="trust-foot">{vendor.trustSignals?.fraudSignalsClear === false ? 'Suspicious activity flagged' : 'No suspicious activity detected'}</p>
               </div>
 
-              <div className="mb-4 rounded-2xl border border-[#e5e7eb] bg-white p-6">
-                <p className="mb-3 text-xs font-extrabold uppercase tracking-wide text-[#1e3d4e]">Business Info</p>
-                <p className="mb-3.5 text-sm leading-relaxed text-[#4b6175]">
-                  {vendor.description || `${vendor.category} vendor${vendor.location ? ` operating from ${vendor.location}` : ''}.`} {vendor.verified ? 'Verified and actively monitored by YurSay.' : 'Not yet verified — reviews still visible and permanent.'}
+              <div className="box">
+                <div className="box-t">Business Info</div>
+                <p className="small">
+                  {aboutText} {vendor.verified ? 'Verified and actively monitored by YurSay.' : 'Not yet verified — reviews still visible and permanent.'}
                 </p>
-                <div className="flex flex-col gap-2.5 text-sm text-[#4b6175]">
-                  {vendor.location && <span className="flex items-center gap-2"><MapPin size={15} /> {vendor.location}</span>}
-                  {vendor.handle && <span className="flex items-center gap-2"><AtSign size={15} /> {vendor.handle} (Instagram)</span>}
-                  {vendor.businessHours && <span className="flex items-center gap-2"><Clock size={15} /> {vendor.businessHours}</span>}
-                  {(vendor.whatsapp || vendor.phone) && <span className="flex items-center gap-2"><MessageCircle size={15} /> {vendor.whatsapp || vendor.phone}</span>}
-                </div>
-                <Button variant="primary" size="md" full icon={Phone} className="mt-4" onClick={handleContact} disabled={!vendor.whatsapp && !vendor.phone}>
-                  Contact Business
-                </Button>
+                <ul className="info-list">
+                  {vendor.location && <li><Icon n="map-pin" /> {vendor.location}</li>}
+                  {vendor.handle && <li><Icon n="instagram" /> {vendor.handle} (Instagram)</li>}
+                  {contactValue && <li><Icon n="message-circle" /> {vendor.whatsapp ? 'WhatsApp: ' : ''}{contactValue}</li>}
+                  {vendor.businessHours && <li><Icon n="clock" /> {vendor.businessHours}</li>}
+                </ul>
+                <button type="button" className="btn btn-primary btn-w" onClick={handleContact} disabled={!contactValue}><Icon n="phone" /> Contact Business</button>
               </div>
 
-              <div className="rounded-2xl bg-[#c1ff72] p-6 text-center">
-                <PenLine size={22} className="mx-auto mb-2 text-[#1e3d4e]" />
-                <p className="mb-1.5 font-['Montserrat'] text-sm font-extrabold text-[#1e3d4e]">Shopped here?</p>
-                <p className="mb-3.5 text-xs leading-relaxed text-[#305d73]">Share your experience. Help others shop safely across Africa.</p>
-                <Button variant="primary" size="sm" full onClick={() => navigate(`/write-review?vendor=${vendor.id}`)}>Write a Review</Button>
+              <div className="shopped limey">
+                <span className="icon-b"><Icon n="pen-line" /></span>
+                <div className="box-t" style={{ margin: 0 }}>Shopped here?</div>
+                <p className="small">Share your experience. Help others shop safely across Africa.</p>
+                <button type="button" className="btn btn-primary btn-w btn-sm" onClick={writeReview}>Write a Review</button>
               </div>
-            </div>
+            </aside>
           </div>
-        </section>
-      </main>
+        </div>
+      </div>
       <Footer />
-    </div>
+    </>
   );
 };
 

@@ -1,56 +1,53 @@
 import { useNavigate } from 'react-router-dom';
-import { AtSign, BadgeCheck } from 'lucide-react';
+import Icon from './Icon';
 import Stars from './Stars';
 import Chip from './Chip';
-import TrustPill from './TrustPill';
 
-const VendorCard = ({ vendor }) => {
+// Grid card (.biz). Pass `variant="row"` for the list layout (.row-biz).
+const VendorCard = ({ vendor, variant = 'grid' }) => {
   const navigate = useNavigate();
+  const open = () => navigate(`/business/${vendor.id}`);
+  const badges = (
+    <>
+      {vendor.verified && <Chip variant="ok" size="sm" icon="badge-check">Verified</Chip>}
+      {vendor.handle && <Chip variant="acc" size="sm" icon="instagram">{vendor.handle}</Chip>}
+    </>
+  );
+  const tags = vendor.tags.map((t) => <span key={t} className="tag">{t}</span>);
+
+  if (variant === 'row') {
+    return (
+      <article className="row-biz" onClick={open}>
+        <div className={`mono ${vendor.tone}`} aria-hidden="true">{vendor.initials}</div>
+        <div className="rb-t">
+          <div className="rb-top"><span className="rb-n">{vendor.name}</span>{badges}</div>
+          <div className="biz-meta">{vendor.category} · <Icon n="map-pin" /> {vendor.location}</div>
+          <div className="rb-rate">
+            <span className="meta-row" style={{ gap: 7 }}><Stars rating={vendor.rating} size="sm" /><b>{vendor.rating}</b><span className="tiny">({vendor.reviewCount.toLocaleString()} reviews)</span></span>
+            <span className="tags">{tags}</span>
+          </div>
+        </div>
+        <div className="rb-end">
+          <span className="dial" style={{ '--v': vendor.trustScore }}><span>{vendor.trustScore}</span></span>
+          <button type="button" className="btn btn-primary btn-sm" onClick={(e) => { e.stopPropagation(); open(); }}>View Reviews</button>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <button
-      type="button"
-      onClick={() => navigate(`/business/${vendor.id}`)}
-      className="flex flex-col rounded-2xl border border-[#e5e7eb] bg-white p-5 text-left shadow-sm transition-all hover:-translate-y-1 hover:border-[#7ab8d4] hover:shadow-lg"
-    >
-      <div className="mb-3 flex items-center gap-3">
-        <span
-          className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-xl font-['Montserrat'] text-sm font-black text-white"
-          style={{ background: vendor.gradient }}
-        >
-          {vendor.initials}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate font-['Montserrat'] text-[15px] font-bold text-[#1e3d4e]">{vendor.name}</p>
-          <p className="truncate text-xs text-[#8fa3b4]">{vendor.category}</p>
-        </div>
+    <article className="biz" onClick={open} onKeyDown={(e) => { if (e.key === 'Enter') open(); }} tabIndex={0} aria-label={`${vendor.name}, ${vendor.rating} stars, ${vendor.reviewCount} reviews`}>
+      <div className="notch biz-tab-n"><span className="dial" style={{ '--v': vendor.trustScore }}><span>{vendor.trustScore}</span></span></div>
+      <div className={`mono ${vendor.tone}`} aria-hidden="true">{vendor.initials}</div>
+      <div>
+        <h3>{vendor.name}</h3>
+        <div className="biz-cat">{vendor.category}</div>
       </div>
-
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <Stars rating={vendor.rating} size={14} />
-          <span className="font-['Montserrat'] text-sm font-extrabold text-[#1e3d4e]">{vendor.rating}</span>
-        </div>
-        <TrustPill score={vendor.trustScore} />
-      </div>
-
-      <p className="mb-2 flex items-center gap-1 text-xs text-[#8fa3b4]">
-        {vendor.reviewCount.toLocaleString()} reviews · {vendor.location}
-      </p>
-
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        {vendor.tags.map((tag) => (
-          <span key={tag} className="rounded-full border border-[#d9edf5] bg-[#f0f7fa] px-2.5 py-1 text-[11px] font-semibold text-[#305d73]">
-            {tag}
-          </span>
-        ))}
-      </div>
-
-      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        {vendor.verified && <Chip variant="ok" size="sm" icon={BadgeCheck}>Verified</Chip>}
-        {vendor.handle && <Chip variant="acc" size="sm" icon={AtSign}>{vendor.handle}</Chip>}
-      </div>
-    </button>
+      <div className="biz-rate"><b>{vendor.rating}</b><Stars rating={vendor.rating} size="sm" /></div>
+      <div className="biz-meta">{vendor.reviewCount.toLocaleString()} reviews · <Icon n="map-pin" /> {vendor.location}</div>
+      {tags.length > 0 && <div className="tags">{tags}</div>}
+      <div className="biz-badges">{badges}</div>
+    </article>
   );
 };
 

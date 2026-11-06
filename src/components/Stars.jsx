@@ -1,23 +1,14 @@
-import { Star } from 'lucide-react';
+import Icon from './Icon';
 
-// Mirrors .stars: filled = var(--star) #f59e0b, empty = var(--border2) #c4d7e3 — same on light and dark backgrounds
-const Stars = ({ rating, size = 16, className = '' }) => {
-  const full = Math.floor(rating);
-  const hasHalf = rating - full >= 0.5;
-
+// .stars from premium.css — filled stars in ink, empty ones faded (.e)
+const Stars = ({ rating = 0, size = 'md', className = '' }) => {
+  const full = Math.max(0, Math.min(5, Math.round(rating)));
   return (
-    <span className={`inline-flex items-center gap-0.5 ${className}`} aria-label={`${rating} out of 5 stars`}>
-      {Array.from({ length: 5 }).map((_, i) => {
-        const filled = i < full || (i === full && hasHalf);
-        return (
-          <Star
-            key={i}
-            size={size}
-            className={filled ? 'fill-[#f59e0b] text-[#f59e0b]' : 'fill-transparent text-[#c4d7e3]'}
-            strokeWidth={1.5}
-          />
-        );
-      })}
+    <span className={`stars ${typeof size === 'string' ? size : ''} ${className}`.trim()} role="img" aria-label={`${rating} out of 5 stars`}>
+      {Array.from({ length: full }).map((_, i) => <Icon key={i} n="star-f" />)}
+      <span className="e" style={{ display: 'inline-flex', gap: 2 }}>
+        {Array.from({ length: 5 - full }).map((_, i) => <Icon key={i} n="star-f" />)}
+      </span>
     </span>
   );
 };

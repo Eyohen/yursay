@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Icon from '../../components/Icon';
+import Button from '../../components/Button';
 
 const categories = ['All', 'Partnerships', 'Contracts', 'Joint Ventures', 'Vendor Sourcing', 'Investment'];
 
@@ -21,171 +23,123 @@ const OpportunitiesPage = () => {
     : opportunities.filter((o) => o.category === selectedCategory);
 
   return (
-    <div>
-      <div className="flex items-start justify-between mb-8">
+    <div style={{ display: 'grid', gap: 20 }}>
+      <div className="pn-hd">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Opportunity Board</h1>
-          <p className="text-gray-500 mt-1">Discover partnerships, contracts, and growth opportunities.</p>
+          <h2 className="d3">Opportunity Board</h2>
+          <p className="small">Discover partnerships, contracts, and growth opportunities.</p>
         </div>
-        <button
-          onClick={() => setShowPostModal(true)}
-          className="px-4 py-2.5 bg-accent text-white text-sm font-semibold rounded-lg hover:bg-accent-dark transition-colors flex items-center gap-2"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-          </svg>
-          Post Opportunity
-        </button>
+        <Button variant="accent" icon="plus" onClick={() => setShowPostModal(true)}>Post Opportunity</Button>
       </div>
 
-      {/* Category filters */}
-      <div className="flex flex-wrap gap-2 mb-6">
+      <div className="chips">
         {categories.map((cat) => (
           <button
             key={cat}
             onClick={() => setSelectedCategory(cat)}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              selectedCategory === cat
-                ? 'bg-accent text-white'
-                : 'bg-white border border-gray-200 text-gray-600 hover:border-accent hover:text-accent'
-            }`}
+            className={`chip chip-lg ${selectedCategory === cat ? 'chip-dark' : 'chip-mute'}`}
           >
             {cat}
           </button>
         ))}
       </div>
 
-      {/* Opportunities list */}
-      <div className="space-y-4">
+      <div className="feed">
         {filtered.map((opp) => (
-          <div key={opp.id} className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow">
-            <div className="flex items-start justify-between mb-3">
+          <div key={opp.id} className="card" style={{ display: 'grid', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div>
-                <h3 className="text-base font-semibold text-gray-900">{opp.title}</h3>
-                <p className="text-sm text-gray-500 mt-0.5">
-                  {opp.company} &middot; {opp.location} &middot; {opp.posted}
-                </p>
+                <h3 className="card-t" style={{ marginBottom: 4 }}>{opp.title}</h3>
+                <p className="tiny">{opp.company} &middot; {opp.location} &middot; {opp.posted}</p>
               </div>
-              <span className="px-3 py-1 bg-gray-100 rounded-full text-xs font-medium text-gray-600">
-                {opp.category}
-              </span>
+              <span className="tag">{opp.category}</span>
             </div>
-            <p className="text-sm text-gray-600 mb-4">{opp.description}</p>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <span className="text-sm font-medium text-gray-900">{opp.budget}</span>
-                <span className="text-xs text-gray-400">{opp.responses} responses</span>
+            <p className="small">{opp.description}</p>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div className="chips">
+                <span className="chip chip-primary">{opp.budget}</span>
+                <span className="chip chip-mute">{opp.responses} responses</span>
               </div>
-              <button
-                onClick={() => setSelectedOpportunity(opp)}
-                className="px-4 py-2 text-sm font-medium text-accent border border-accent rounded-lg hover:bg-accent hover:text-white transition-all"
-              >
-                Express Interest
-              </button>
+              <Button variant="outline" size="sm" onClick={() => setSelectedOpportunity(opp)}>Express Interest</Button>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Express Interest Modal */}
       {selectedOpportunity && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setSelectedOpportunity(null)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-gray-900">Express Interest</h2>
-              <button onClick={() => setSelectedOpportunity(null)} className="text-gray-400 hover:text-gray-600">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+        <div className="modal-bg open" onClick={() => setSelectedOpportunity(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-hd">
+              <h2 className="d3" style={{ fontSize: 28 }}>Express Interest</h2>
+              <button type="button" className="btn btn-ghost btn-xs" aria-label="Close" onClick={() => setSelectedOpportunity(null)}><Icon n="x" /></button>
             </div>
 
-            {/* Opportunity summary */}
-            <div className="bg-gray-50 rounded-xl p-4 mb-5">
-              <div className="flex items-start justify-between gap-3">
+            <div className="card fill" style={{ padding: 18, marginBottom: 18 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-900">{selectedOpportunity.title}</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">{selectedOpportunity.company} &middot; {selectedOpportunity.location}</p>
+                  <strong>{selectedOpportunity.title}</strong>
+                  <p className="tiny">{selectedOpportunity.company} &middot; {selectedOpportunity.location}</p>
                 </div>
-                <span className="shrink-0 px-2.5 py-1 bg-white border border-gray-200 rounded-full text-xs font-medium text-gray-600">
-                  {selectedOpportunity.category}
-                </span>
+                <span className="tag">{selectedOpportunity.category}</span>
               </div>
-              <p className="text-xs font-medium text-gray-700 mt-2">{selectedOpportunity.budget}</p>
+              <p className="tiny" style={{ marginTop: 8, fontWeight: 600 }}>{selectedOpportunity.budget}</p>
             </div>
 
-            <form className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Your Message / Proposal</label>
-                <textarea
-                  rows={4}
-                  placeholder="Describe how you can help or what you bring to this opportunity..."
-                  className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none"
-                />
+            <form>
+              <div className="fg">
+                <label className="fg-label">Your Message / Proposal</label>
+                <textarea className="txta" rows={4} placeholder="Describe how you can help or what you bring to this opportunity..." />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Contact Preference</label>
-                <div className="flex gap-3">
+              <div className="fg">
+                <label className="fg-label">Contact Preference</label>
+                <div className="btn-row">
                   {['Email', 'Platform Message'].map((opt) => (
-                    <label key={opt} className="flex items-center gap-2 cursor-pointer">
-                      <input type="radio" name="contactPref" defaultChecked={opt === 'Platform Message'} className="accent-accent" />
-                      <span className="text-sm text-gray-600">{opt}</span>
+                    <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                      <input type="radio" name="contactPref" defaultChecked={opt === 'Platform Message'} />
+                      <span className="small">{opt}</span>
                     </label>
                   ))}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedOpportunity(null)}
-                className="w-full py-3 bg-accent text-white font-semibold rounded-lg hover:bg-accent-dark transition-colors"
-              >
-                Submit Interest
-              </button>
+              <Button variant="accent" full onClick={() => setSelectedOpportunity(null)}>Submit Interest</Button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Post Modal */}
       {showPostModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowPostModal(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-bold text-gray-900">Post an Opportunity</h2>
-              <button onClick={() => setShowPostModal(false)} className="text-gray-400 hover:text-gray-600">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
+        <div className="modal-bg open" onClick={() => setShowPostModal(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-hd">
+              <h2 className="d3" style={{ fontSize: 28 }}>Post an Opportunity</h2>
+              <button type="button" className="btn btn-ghost btn-xs" aria-label="Close" onClick={() => setShowPostModal(false)}><Icon n="x" /></button>
             </div>
-            <form className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
-                <input type="text" placeholder="What are you looking for?" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+            <form>
+              <div className="fg">
+                <label className="fg-label">Title</label>
+                <input type="text" className="inp" placeholder="What are you looking for?" />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                <select className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent">
+              <div className="fg">
+                <label className="fg-label">Category</label>
+                <select className="sel" style={{ width: '100%' }}>
                   {categories.filter(c => c !== 'All').map((c) => <option key={c}>{c}</option>)}
                 </select>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <textarea rows={4} placeholder="Describe the opportunity in detail..." className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent resize-none" />
+              <div className="fg">
+                <label className="fg-label">Description</label>
+                <textarea className="txta" rows={4} placeholder="Describe the opportunity in detail..." />
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Budget</label>
-                  <input type="text" placeholder="e.g. $10k - $25k" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 14 }}>
+                <div className="fg">
+                  <label className="fg-label">Budget</label>
+                  <input type="text" className="inp" placeholder="e.g. $10k - $25k" />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
-                  <input type="text" placeholder="e.g. Remote" className="w-full px-3 py-2.5 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent" />
+                <div className="fg">
+                  <label className="fg-label">Location</label>
+                  <input type="text" className="inp" placeholder="e.g. Remote" />
                 </div>
               </div>
-              <button type="button" onClick={() => setShowPostModal(false)} className="w-full py-3 bg-accent text-white font-semibold rounded-lg hover:bg-accent-dark transition-colors">
-                Post Opportunity
-              </button>
+              <Button variant="accent" full onClick={() => setShowPostModal(false)}>Post Opportunity</Button>
             </form>
           </div>
         </div>
